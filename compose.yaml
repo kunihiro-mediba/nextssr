@@ -1,0 +1,94 @@
+services:
+  backend:
+    container_name: nextssr-backend
+    image: golang:1.26.1-trixie
+    environment:
+      TZ: Asia/Tokyo
+    networks:
+      default: {}
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/app
+      - go-mod-cache:/go/pkg/mod
+    working_dir: /app
+    command: ["go", "run", "."]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 2048M
+
+  dev-frontend:
+    container_name: nextssr-dev-frontend
+    image: node:24.14.0-trixie-slim
+    depends_on:
+      - backend
+    environment:
+      TZ: Asia/Tokyo
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_BASE_URL: "http://backend:4000"
+    networks:
+      default: {}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+    working_dir: /app
+    command: ["npm", "run", "dev"]
+    init: true
+    profiles:
+      - dev
+
+  prod-frontend:
+    container_name: nextssr-prod-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    environment:
+      # UV_THREADPOOL_SIZE: 64
+      API_BASE_URL: "http://backend:4000"
+    networks:
+      default: {}
+    ports:
+      - "3000:3000"
+    init: true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 2048M
+    profiles:
+      - prod
+
+  k6:
+    container_name: nextssr-k6
+    image: grafana/k6:latest
+    environment:
+      API_BASE_URL: http://host.docker.internal:4000
+      FRONTEND_BASE_URL: http://host.docker.internal:3000
+    networks:
+      - default
+    volumes:
+      - ./docker/k6/script:/k6/script:ro
+      - ./docker/k6/report:/k6/report
+    working_dir: /k6
+    entrypoint: ["/bin/sh"]
+    tty: true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 2048M
+    profiles:
+      - k6
+
+networks:
+  default:
+    name: nextssr-network-default
+
+volumes:
+  go-mod-cache: {}

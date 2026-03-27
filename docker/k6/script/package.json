@@ -1,0 +1,8 @@
+{
+    "name": "script",
+    "version": "1.0.0",
+    "type": "module",
+    "devDependencies": {
+        "@types/k6": "^1.7.0"
+    }
+}
