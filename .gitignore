@@ -1,0 +1,16 @@
+.idea/
+.vscode/
+.next/
+dist/
+node_modules/
+out/
+vendor/
+
+*.map
+*.log
+*.swp
+*.lock
+
+._*
+.DS_Store
+Thumbs.db
